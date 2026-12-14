@@ -1,0 +1,20 @@
+# Local virtual environments and generated Python/package artifacts.
+.venv/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+# Local credentials are excluded; only the safe environment template is tracked.
+.env
+.env.*
+!setup/.env.example
+# Runtime outputs, model checkpoints, private datasets, and participant databases.
+outputs/
+checkpoints/
+datasets/**
+!datasets/**/
+!datasets/**/.gitkeep
+*.sqlite3
+*.db

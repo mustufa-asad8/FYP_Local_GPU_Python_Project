@@ -1,0 +1,2 @@
+# Editable project install with the runtime, dashboard, training, and test extras.
+-e .[base,dashboard,streamlit,training,test]
