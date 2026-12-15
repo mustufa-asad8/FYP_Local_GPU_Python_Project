@@ -1,9 +1,11 @@
 """Unit tests for shared pipeline, risk, and anomaly modules."""
 
+import json
 import numpy as np
 
 from fyp_biometric.pipeline import decide_authentication
 from fyp_biometric.risk import calculate_risk
+from fyp_biometric.reporting import generate_system_report
 
 
 def test_fail_closed_pipeline_rejects_attack_before_identity():
@@ -35,3 +37,18 @@ def test_risk_score_is_transparent_and_bounded():
     })
     assert 0 <= result['risk_score'] <= 100
     assert set(result['contributions']) == {'pad', 'deepfake', 'liveness', 'identity', 'quality'}
+
+
+def test_system_report_uses_the_report_project_title(tmp_path):
+    paths = generate_system_report(tmp_path)
+    expected_title = (
+        'AI-Driven Facial Biometric Security Framework for Authentication, '
+        'Deepfake Detection, and Anti-Spoofing'
+    )
+
+    report = json.loads((tmp_path / 'system_report.json').read_text(encoding='utf-8'))
+    html_report = (tmp_path / 'system_report.html').read_text(encoding='utf-8')
+
+    assert report['project'] == expected_title
+    assert expected_title in html_report
+    assert paths['json'].endswith('system_report.json')

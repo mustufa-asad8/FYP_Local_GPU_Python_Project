@@ -1,41 +1,57 @@
 # System Architecture
 
-## Runtime flow
+## Design objective
 
-```mermaid
-flowchart LR
-    Camera[Webcam/browser captures] --> Engine[Face detection + 512-D embeddings]
-    Engine --> Quality[Frame and face quality]
-    Quality --> PAD[PAD detector if configured]
-    Quality --> Deepfake[Deepfake detector if configured]
-    Quality --> Liveness[Head-movement temporal evidence]
-    PAD --> Policy[Shared fail-closed decision engine]
-    Deepfake --> Policy
-    Liveness --> Policy
-    Policy -->|all required checks pass| Identity[SQLite identity lookup]
-    Policy -->|failed/missing| Reject[Reject or inconclusive]
-    Identity --> Log[Authentication event log]
-    Reject --> Log
-    Log --> Dashboard[FastAPI dashboard]
-```
+The project separates recognition experiments from the local authentication prototype so that identity-matching results are not confused with presentation-attack evidence.
+
+## Main paths
+
+### Recognition research path
+
+1. The CLI or Streamlit dataset lab scans identity-labelled folders.
+2. The recognition pipeline partitions images and records its split.
+3. InsightFace detects faces and produces normalized 512-dimensional embeddings.
+4. Verification compares a claimed identity; identification searches registered templates.
+5. A threshold is selected from validation comparisons, then test comparisons are scored.
+6. Results are saved as machine-readable experiment artifacts for inspection.
+
+The default dataset split is image-level and is not inherently subject- or session-disjoint.
+
+### FastAPI dashboard path
+
+1. The browser submits a short capture sequence to the local dashboard.
+2. The pipeline evaluates the configured PAD/deepfake checks and movement evidence.
+3. Identity lookup proceeds only when required checks pass.
+4. Missing or failed required checks produce rejection or an inconclusive result, not a successful authentication.
+5. The participant registry and authentication event log are stored in SQLite.
+
+The head-movement cue is replay-susceptible. A configured detector is not necessarily a validated detector; real checkpoints and held-out evaluation are required.
 
 ## Components
 
-- `main.py` / `fyp_biometric/cli.py`: primary command routing.
-- `core.py`: InsightFace engine and cosine embedding primitives.
-- `recognition.py`: dynamic recognition calibration and test reporting.
-- `registry.py`: SQLite participant templates and audit events.
-- `detectors.py`: optional MobileNetV3 PAD/deepfake training/inference.
-- `liveness.py`: webcam capture and replay-susceptible motion proxy.
-- `pipeline.py`: shared fail-closed decision logic.
-- `risk.py`: preliminary explainable heuristic risk score.
-- `anomaly.py`: optional Isolation Forest module.
-- `dashboard.py`: FastAPI and browser UI.
+| Component | Responsibility |
+|---|---|
+| `main.py` | Primary CLI and dashboard command routing |
+| `fyp_biometric/cli.py` | Dataset, recognition, training, evaluation, diagnostic, and report commands |
+| `fyp_biometric/core.py` | Face engine, embedding normalization, similarity, and NPZ enrollment |
+| `fyp_biometric/recognition.py` | Dynamic dataset recognition, calibration, test reporting, and identity head |
+| `fyp_biometric/evaluation.py` | Verification metrics, threshold calibration, and controlled audit summaries |
+| `fyp_biometric/registry.py` | SQLite participants, embeddings, consent metadata, and authentication events |
+| `fyp_biometric/pipeline.py` | Shared fail-closed decision orchestration |
+| `fyp_biometric/detectors.py` | Experimental PAD/deepfake classifier training and evaluation |
+| `fyp_biometric/liveness.py` | Webcam capture, motion proxy, and layered verification |
+| `fyp_biometric/dashboard.py` | FastAPI dashboard and browser client |
+| `fyp_biometric/risk.py` | Preliminary explainable risk heuristic; not a calibrated probability |
+| `fyp_biometric/anomaly.py` | Experimental Isolation Forest utility; not integrated as a validated authentication signal |
+| `streamlit_app.py` | Interactive enrollment and recognition research workbench |
+| `fyp_biometric/arcface.py` | Optional ResNet18/ArcFace fine-tuning workflow |
 
-## Security boundaries
+## Data and persistence boundaries
 
-- Identity lookup is withheld until configured authenticity checks pass.
-- Missing required security models produce inconclusive decisions rather than bypasses.
-- Raw facial images are not stored by normal dashboard registration routes.
-- Embeddings are sensitive templates stored in SQLite as float32 blobs.
-- The local loopback bind is the safe default.
+- Recognition datasets are read from local identity folders; no dataset images are committed.
+- Streamlit enrollment stores embeddings in its local NPZ enrollment store.
+- The FastAPI dashboard stores participant metadata, embeddings, and event records in SQLite.
+- Generated reports, model checkpoints, local databases, and runtime outputs are local artifacts, excluded from Git.
+- Raw image handling depends on the selected workflow. Users remain responsible for consent, access controls, and local retention.
+
+See [Database schema](DATABASE_SCHEMA.md), [Dataset policy](DATASET_REPORT.md), and [Known limitations](KNOWN_LIMITATIONS.md).

@@ -1,347 +1,207 @@
-# CT-499 FYP — LOCAL GPU Python-only Research Project
+# AI-Driven Facial Biometric Security Framework for Authentication, Deepfake Detection, and Anti-Spoofing
 
-**Project:** AI-Driven Facial Biometric Security Framework for Authentication, Deepfake Detection, and Anti-Spoofing.
+**Final-year project research prototype | Python 3.11 | Local inference**
 
-**NO Google Colab / NO notebook required.** Run all workflows with Python 3.11 on a university Linux or Windows machine. Supports local NVIDIA CUDA when configured correctly and CPU fallback when you omit `--gpu` for recognition. The dataset consists of **images in folders, no input CSV**. Number of identities and image counts are dynamic.
+This project is a local research prototype for assessing facial-authentication security against presentation attacks, replay attempts, behavioral-liveness failures, and deepfake impersonation. Its proposed framework combines identity verification, presentation-attack detection (PAD), behavioral liveness, deepfake analysis, anomaly signals, risk assessment, and structured reporting.
 
-## Exactly what is implemented and what is not
+The supplied mid-year report is a proposal and methodology document, not a final results report. Accordingly, this repository distinguishes **implemented software**, **measured results**, and **planned or unvalidated objectives**. It is not a certified liveness product or a production identity system.
 
-| Component | Available? | Conditions / caveats |
-|---|---|---|
-| Face detection and 512-D embedding (InsightFace buffalo_l) | Yes, Python | Model weights downloaded separately on first run; GPU requires ONNX Runtime CUDA provider |
-| 1:1 face verification, 1:N identification, unknown rejection | Yes | Threshold requires validation on your data |
-| Auto discover people & split images for enrollment/validation/test | Yes | Handles uneven counts, but not session-aware by default |
-| Lightweight classifier head | Yes | `train-head`, learns classifier *only*, does not fine-tune buffalo_l |
-| **Optional ResNet18 + ArcFace backbone fine-tuning** | Yes, `train_arcface.py` | Requires torch+torchvision; additional aligned faces; enough independent data |
-| Printed photo / smartphone replay vulnerability audit | Yes | Needs test captures of consenting volunteers; measures recognition-only acceptance |
-| Head-turn movement proxy | Yes | *Weak motion cue*, **not secure liveness** and may accept video replay |
-| Anti-spoofing PAD classifier | Yes: train/test/load baseline | **No trained weights**. Needs real vs attack face-crop dataset |
-| Deepfake classifier | Yes: train/test/load baseline | **No trained weights**. Needs real vs fake face-crop dataset |
-| FastAPI localhost dashboard | Yes | SQLite registration/user management and event log; authentication stays inconclusive without configured PAD and deepfake weights |
-| Dashboard live motion check | Yes: head-movement proxy | Weak cue only; replay may pass and this is not certified liveness |
-| Anomaly/OOD model, certified liveness, production security framework | **Not implemented** | Future work / research scope |
+## Report-aligned aim and objectives
 
-**Security model:** Recognition by itself does not detect liveness. Only run presentation-attack tests against your own controlled FYP evaluation setup and consenting participants. Real-face photos alone are enough for recognition baseline, **not** for meaningful PAD/deepfake training or claimed bypass results. Do not call a missing model a passed check.
+The report’s aim is to evaluate the security posture of facial authentication using independent verification layers and produce repeatable security assessments. Its seven objectives and the status evidenced by this repository are:
 
-Dependency versions and extras are maintained in `pyproject.toml`; the single consolidated manifest is `setup/requirements.txt`. GPU-specific PyTorch/ONNX runtimes remain a separate compatibility-sensitive install. Environment setup scripts, the GPU checker, and the manual environment template are grouped in `setup/`. `main.py` is the primary entry point; the earlier `FYP_End_to_End.py`, `train_arcface.py`, and `dashboard_app.py` launchers remain available for compatibility.
+| Report objective | Current project status |
+|---|---|
+| Study and catalogue facial-authentication vulnerabilities | The mid-year report documents a review of 25 studies. The application does not scan or test third-party systems. |
+| Develop an AI-based biometric spoofing detector | PAD training and evaluation code exists; no labeled PAD dataset or trained checkpoint is included, so detector performance is unestablished. |
+| Implement real-time liveness using motion and behavioral cues | A temporal head-turn challenge is integrated into the dashboard and blink analysis exists as a utility. Blink evidence is not integrated; the motion cue is replay-susceptible and unvalidated. |
+| Detect AI-generated faces and deepfake impersonation | Deepfake training and evaluation code exists; no labeled dataset or trained checkpoint is included, so effectiveness is unestablished. |
+| Evaluate robustness under defined attack scenarios | Recognition and detector evaluation workflows exist, but controlled, held-out attack-scenario results are not established. |
+| Generate automated security assessments and risk scores | The project generates evidence-based JSON/CSV/HTML reports and a factor-based score. The score is a preliminary heuristic, not a calibrated probability. |
+| Integrate independent verification layers | The local dashboard combines identity evidence with configured PAD, deepfake, and motion checks and fails closed when evidence is missing. End-to-end attack resistance has not been demonstrated. |
 
-### Streamlit interface
+The report organizes the work into six phases: literature and requirements review; dataset collection and preprocessing; model development; system development; testing and evaluation; and deployment and documentation. These phases describe the planned methodology, not a claim that every phase or objective is complete.
 
-Install the Streamlit extra and launch the local research interface from the project root:
+## Scope and implementation status
 
-```powershell
-.\.venv\Scripts\python.exe -m pip install -e ".[streamlit]"
-.\.venv\Scripts\python.exe -m streamlit run streamlit_app.py
+| Area | Project status |
+|---|---|
+| Face detection and normalized 512-dimensional embeddings | Implemented using InsightFace `buffalo_l`; weights are installed/downloaded separately |
+| Claimed-identity verification and open-set identification | Implemented with cosine similarity and configurable thresholds |
+| Dynamic person-folder dataset processing | Implemented, including enrollment/validation/test workflow and machine-readable outputs |
+| Recognition evaluation | Implemented for confusion counts, accuracy, precision, recall, specificity, F1, balanced accuracy, FAR, and FRR |
+| Streamlit research workbench | Implemented for enrollment, verification, identification, dataset experiments, reports, themes, and a labelled simulated showcase |
+| FastAPI dashboard prototype | Implemented for consent-aware registration, authentication events, local user management, and layered checks |
+| PAD and deepfake training/evaluation code | Implemented as experimental binary-classifier workflows; no trained weights or labelled datasets are included in the repository |
+| Liveness | A temporal head-turn challenge is integrated in the dashboard and a blink utility exists; blink evidence is not integrated and the motion cue is replay-susceptible |
+| Independent real-world performance, bias, and attack evaluation | Not established by the source repository; requires a documented, consented protocol and held-out data |
+
+Recognition accuracy is not evidence of presentation-attack resistance. The dashboard withholds an identity when its required PAD/deepfake checks are unavailable. The Streamlit workbench supports the broader FYP scope through recognition experiments and reports, but it does not itself establish liveness, PAD, or deepfake performance.
+
+**Dataset distinction:** CASIA-WebFace is an identity-recognition dataset. It is not CASIA-FASD, the candidate face anti-spoofing dataset named in the report. Access to report-proposed datasets such as CASIA-FASD, Replay-Attack, OULU-NPU/SiW, FaceForensics++, Celeb-DF v2, and UniAttackData+ is subject to their own access and license terms; none is implied to be included or evaluated by this repository.
+
+## System design
+
+The recognition experiment path discovers identity folders, creates data partitions, extracts face embeddings, selects a threshold from validation comparisons when the available evidence permits it, and reports performance on held-out test comparisons. The Streamlit app is the primary interactive research workbench. The FastAPI dashboard is a separate prototype for local registration and layered authentication.
+
+```mermaid
+flowchart LR
+    Data[Local identity-folder dataset] --> Split[Discover and partition images]
+    Split --> Detect[Face detection and quality checks]
+    Detect --> Embed[Normalized face embeddings]
+    Embed --> Match[Cosine matching and threshold]
+    Match --> Metrics[Held-out metrics and reports]
+    Workbench[Streamlit workbench] --> Embed
+    Workbench --> Metrics
+    Capture[Dashboard capture sequence] --> Checks[Configured PAD, deepfake, and motion checks]
+    Checks -->|required evidence passes| Registry[SQLite identity registry]
+    Checks -->|missing or failed evidence| Inconclusive[Reject or inconclusive]
+    Registry --> Events[Authentication event log]
+    Inconclusive --> Events
+    Events --> API[FastAPI dashboard]
 ```
 
-The interface includes local face-template enrollment from uploaded images and webcam captures, claimed-identity verification, open-set identification, dataset inspection and evaluation, and saved experiment reports. Uploaded/captured photos are processed locally and only embeddings are saved. The default enrollment store is `outputs/streamlit_enrollment.npz`. On Windows, the device selector offers CPU, Intel/DirectML, and NVIDIA CUDA. For Intel/DirectML acceleration, install the project's normal dependencies first, then replace CPU ONNX Runtime with the matching DirectML build:
+The recognition data path and the dashboard authentication path have different purposes and should be evaluated separately. For module detail, see [System architecture](docs/ARCHITECTURE.md).
 
-For a presentation walkthrough, select **Run / refresh showcase** in the sidebar. It populates every page with conspicuously labeled simulated examples, including verification/identification decisions and illustrative held-out metrics. The walkthrough is session-only: it does not run the face model or write sample templates/reports to disk. Select **Run / refresh showcase** again to refresh it, or **Exit showcase** to return to the real workspace. You can also launch directly into the walkthrough with `?showcase=1` appended to the app URL. Real enrollment and dataset evaluation remain separate; use **Dataset lab → Start experiment** for measured results. Choose a dataset you intend to process—the CASIA-WebFace run may take substantial time and compute.
+## Quick start
 
-The Reports page keeps the simulated showcase report visually separate from saved real experiment reports. Do not present simulated values as measured model performance.
+### Windows PowerShell
 
-```powershell
-.\.venv\Scripts\python.exe -m pip uninstall -y onnxruntime
-.\.venv\Scripts\python.exe -m pip install --no-deps onnxruntime-directml==1.24.4
-.\.venv\Scripts\python.exe -c "import onnxruntime as ort; print(ort.get_available_providers())"
-```
-
-Do not install CPU-only `onnxruntime` alongside `onnxruntime-directml`; reinstalling the normal project extras later may restore the CPU package, so repeat the replacement if needed. Restart Streamlit and select Intel / DirectML GPU only when `DmlExecutionProvider` appears. The DirectML backend requires DirectX 12-capable hardware and uses sequential ONNX sessions. NVIDIA CUDA requires a compatible NVIDIA driver, CUDA/cuDNN, and `onnxruntime-gpu`; CPU and CUDA ONNX Runtime packages must not be installed together. The app reports unavailable providers rather than silently claiming GPU execution. The default dataset experiment is selected from `datasets/train` and `datasets/casia_webface`; use a custom path for your own data. Choose CASIA-WebFace only when you intend to process the full dataset, as that run can take substantial time and compute. The existing FastAPI dashboard remains available separately with `python main.py dashboard`.
-
-## 1. University NVIDIA GPU verification FIRST
-
-From the project root, prepare the Python environment using the setup script for your OS:
+From the project root:
 
 ```powershell
 .\setup\setup_gpu_windows.ps1
 .\.venv\Scripts\python.exe main.py doctor
-.\.venv\Scripts\python.exe main.py dashboard
+.\.venv\Scripts\python.exe -m streamlit run streamlit_app.py
 ```
 
-Linux/macOS setup (Python 3.11 recommended): `bash setup/setup_gpu_linux.sh`. The script creates `.venv` at the project root and installs `setup/requirements.txt`. For recognition-only dataset evaluation, use `python main.py run-dynamic --dataset datasets/train --out outputs/face_baseline_01`. Replace the dataset path with your custom dataset when needed. Add `--gpu` only after confirming ONNX Runtime CUDA works on that machine. The older `FYP_End_to_End.py` and dashboard launchers remain supported.
+The setup script installs the project’s consolidated dependencies from `setup/requirements.txt`. Python 3.11 is recommended. For a smaller environment, install only the required extras from `pyproject.toml`.
 
-On the university server terminal (Linux examples below):
-
-```bash
-nvidia-smi
-python3 --version
-```
-
-`nvidia-smi` must show a CUDA-capable NVIDIA GPU to use the `--gpu` flag. **We do not know your university GPU model, OS, VRAM, CUDA version, or permissions**, so no one CUDA wheel is safe to assume.
-
-**Linux / SSH:**
+### Linux
 
 ```bash
-cd FYP_Local_GPU_Python_Project
 bash setup/setup_gpu_linux.sh
 source .venv/bin/activate
-```
-
-**Windows PowerShell:**
-
-```powershell
-cd FYP_Local_GPU_Python_Project
-.\setup\setup_gpu_windows.ps1
-.\.venv\Scripts\Activate.ps1
-```
-
-Then **install matching CUDA-enabled** `torch` and `torchvision` using the command generated by the official [PyTorch selector](https://pytorch.org/get-started/locally/). Install ONNX Runtime with:
-
-```bash
-python -m pip install onnxruntime-gpu
-```
-
-Do **not** install `onnxruntime` and `onnxruntime-gpu` together. ONNX Runtime CUDA must be compatible with installed CUDA/cuDNN; see [official ONNX documentation](https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html). PyTorch CUDA and ONNX Runtime CUDA are **separate** backends. Having `torch.cuda.is_available() == True` does not guarantee ONNX CUDA works.
-
-Verify:
-
-```bash
-python setup/gpu_check.py
 python main.py doctor
-python -m pytest -q
+python -m streamlit run streamlit_app.py
 ```
 
-Check `torch_cuda_available: true` and `'CUDAExecutionProvider'` in `ort_providers`. Then actual inference must also succeed. If university machine has no NVIDIA GPU or incompatible GPU packages, recognition works in CPU mode **without** `--gpu`; CUDA training will not be accelerated.
+The first face-model initialization may download InsightFace weights. Dataset images, generated reports, local databases, and trained weights are intentionally excluded from Git; supply authorized data on the machine where experiments run.
 
-### Important: server over SSH may be headless
+### Streamlit showcase
 
-`capture` and any webcam GUI need a local desktop attached to the machine; SSH servers generally cannot access your laptop webcam. Record **consented** images/video on a local PC/phone and transfer them to the university server. Run web UI with `--host 127.0.0.1` and an SSH tunnel; do not expose it directly on the internet.
+Use **Run / refresh showcase** in the sidebar for a presentation walkthrough, or open the app with `?showcase=1`. Showcase records are explicitly labelled simulated examples, exist only in the session, and do not run inference or create real enrollments/reports. Use **Dataset lab → Start experiment** for measured results.
 
-## 2. Put your REAL face images in person-wise folders
+## Core workflows
+
+### Check the environment
+
+```bash
+python main.py doctor
+```
+
+This reports package, dataset, database, camera, checkpoint, and available execution-provider status. A listed GPU provider is not by itself proof that model inference successfully ran on the GPU.
+
+### Run a recognition experiment
+
+Organize authorized images into one folder per identity:
 
 ```text
 datasets/custom_faces/
-├── person_001/
-│   ├── front.jpg
-│   ├── angle_left.jpg
-│   └── angle_right.jpg
-├── person_002/
-│   ├── 01.jpg
-│   ├── 02.jpg
-│   └── 03.jpg
-└── any_person_name/
-    ├── photo1.jpg
-    └── photo2.jpg
+  person_001/
+    image_01.jpg
+    image_02.jpg
+    image_03.jpg
+  person_002/
+    image_01.jpg
+    image_02.jpg
+    image_03.jpg
 ```
 
-There is **no fixed count of persons/images** and **no CSV input needed**. One image per person means enrollment only; two means enrollment + test, at least three gives a validation sample too (subject to available valid detected faces). If insufficient genuine/impostor validation samples, the tool clearly labels its threshold as an **unvalidated reference fallback**. For credible research, use different capture **sessions**, not near-identical burst shots, across splits. Obtain consent and keep raw photos/templates private.
-
-## 3. First working GPU recognition baseline (MAIN PRIORITY)
+Run the dynamic workflow:
 
 ```bash
-python FYP_End_to_End.py run-dynamic \
-  --dataset datasets/train \
-  --out outputs/face_baseline_01 \
-  --gpu
+python main.py run-dynamic \
+  --dataset datasets/custom_faces \
+  --out outputs/custom_faces_run_01
 ```
 
-For a CPU test omit `--gpu`. With a new dataset, change `--dataset` and **always use a NEW `--out`** directory, so identities/templates cannot mix. A saved `output` contains:
+Use a new output directory for each experiment. Review its split manifest, calibration output, test summary, and per-image results together. The implementation uses image-level partitioning; it does not guarantee subject-session independence or prevent near-duplicate leakage. For defensible generalization claims, use a documented subject/session-disjoint protocol and keep test data out of threshold selection.
 
-```text
-outputs/face_baseline_01/
-  enrollment.npz
-  dataset_inventory.json
-  dataset_splits.json
-  calibration.json
-  recognition_test_results.csv      # generated automatically
-  recognition_summary.json
-```
-
-The code automatically detects one face per image and skips/reports images with detection errors. It selects the threshold from validation comparisons only, then evaluates on test images. **Saved results are not a guarantee of accuracy or security.**
-
-To verify a claimed person (put actual threshold value from `calibration.json`):
+### Run the dashboard
 
 ```bash
-python FYP_End_to_End.py verify \
-  --db outputs/face_baseline_01/enrollment.npz \
-  --person person_001 --image datasets/single_test.jpg \
-  --threshold YOUR_CALIBRATED_THRESHOLD --gpu
-```
-
-To identify closest enrolled person:
-
-```bash
-python FYP_End_to_End.py identify \
-  --db outputs/face_baseline_01/enrollment.npz \
-  --image datasets/single_test.jpg \
-  --threshold YOUR_CALIBRATED_THRESHOLD --gpu
-```
-
-The threshold is a cosine score in `[-1,1]`. Copy the **numeric** `selected_threshold` from JSON; `YOUR_CALIBRATED_THRESHOLD` is a placeholder and must be replaced.
-
-## 4. OPTIONAL actual dataset-specific classification head
-
-```bash
-python FYP_End_to_End.py train-head --dataset datasets/custom_faces \
-  --checkpoint checkpoints/custom_faces_identity_head.npz --gpu
-```
-
-This **trains a logistic-regression classifier on pretrained embeddings**. It is not ArcFace backbone fine-tuning; it is a closed-set classifier with no calibrated unknown rejection. The code automatically discovers class labels.
-
-## 5. OPTIONAL GPU backbone fine-tuning: ResNet18 + ArcFace loss
-
-This is separate from buffalo_l, creates its own face embeddings, and should be reported as a separate experiment. Use it **only if there are at least two identities and >=3 useable, preferably diverse photos per person**. Validation/test must never be used for training. It may perform worse than the pretrained baseline on small data.
-
-```bash
-# First extract aligned face crops and frozen split manifests
-python train_arcface.py prepare --dataset datasets/custom_faces \
-  --out datasets/custom_faces_aligned_01 --gpu
-
-# Train ResNet18 initialized with public ImageNet weights, using ArcFace loss
-python train_arcface.py train --data datasets/custom_faces_aligned_01 \
-  --checkpoint checkpoints/arcface_resnet18_01.pt --epochs 8 --batch-size 32
-
-# Measure held-out test verification; no test leakage into threshold tuning
-python train_arcface.py evaluate --data datasets/custom_faces_aligned_01 \
-  --checkpoint checkpoints/arcface_resnet18_01.pt \
-  --out outputs/arcface_eval_01
-```
-
-`train_arcface.py` stores `.pt` weights and JSON/CSV reports. The `--gpu` flag is for ONNX crop preparation; **PyTorch training/evaluation detects `torch.cuda.is_available()` automatically**.
-
-### Train on the CASIA-WebFace dataset or existing train folder
-
-The workspace contains `datasets/casia_webface` with 490,623 images across 10,572 `id_*` identity folders, plus the historical `datasets/train` folder with 1,687 images across 165 identity folders. CASIA-WebFace has not been subject/session-disjointed, and its license/research-use terms must be verified before redistribution or publication. Run dynamic recognition or ArcFace preparation by selecting the desired dataset root explicitly:
-
-```powershell
-python main.py run-dynamic --dataset datasets\casia_webface --out outputs\casia_dynamic_01 --gpu
-python train_arcface.py prepare --dataset datasets\casia_webface --out datasets\casia_webface_aligned --train-only --gpu
-```
-
-Keep these datasets separate from any smaller consented custom evaluation and never report CASIA-WebFace image-level splits as subject-disjoint accuracy.
-
-### Train on the merged train folder only
-
-This workspace currently contains 1,687 images under `datasets/train` across 165 identity folders. No independent validation or test set is present in the workspace; `datasets/validation` contains only placeholders. Verify dataset provenance, license, and participant consent before use or distribution. To prepare and train on every usable image without creating new splits, run both commands with `--train-only`:
-
-```powershell
-python train_arcface.py prepare --dataset datasets\train `
-  --out datasets\all_train_aligned --train-only --gpu
-python train_arcface.py train --data datasets\all_train_aligned `
-  --checkpoint checkpoints\arcface_all_train.pt --epochs 8 --batch-size 32 --train-only
-```
-
-Preparation assigns every successfully aligned source image to the training set, including identities with only one image; at least two identities are required. The report lists any failed image detections. Train-only checkpoints have no independent validation/test score, and the `evaluate` command is not applicable to this mode. This is model training, not a valid generalization or security evaluation. CASIA-WebFace is now available as a separate large-scale recognition source, but it is not a consented PAD/deepfake or subject-disjoint evaluation dataset.
-
-## 6. Printed photograph / smartphone replay bypass experiment
-
-You need extra *attack-capture* images, because your existing dataset contains genuine faces only. Make a controlled test folder:
-
-```text
-datasets/attack_audit/
-  genuine/person_001/live_capture.jpg
-  impostor/person_001/other_person_claims_to_be_person_001.jpg
-  photo/person_001/webcam_shot_of_printed_person_001_photo.jpg
-  replay/person_001/webcam_shot_of_phone_playing_person_001_video.jpg
-```
-
-Folder below `photo/person_001` contains **camera captures of a printed picture**, not the original real digital image. `person_001` is the **claimed identity**. Only test enrolled identities and people who consented.
-
-```bash
-python FYP_End_to_End.py audit \
-  --db outputs/face_baseline_01/enrollment.npz \
-  --folder datasets/attack_audit \
-  --out outputs/face_baseline_01/attack_audit.csv \
-  --threshold YOUR_CALIBRATED_THRESHOLD --gpu
-```
-
-The resulting `.csv` and `.json` give observed acceptance rates for genuine/impostor/printed-photo/replay images. In this baseline, acceptance of a printed photo indicates a **vulnerability of recognition-only verification in that test**, not the effectiveness of an anti-spoof detector. **Do not invent a bypass success rate without test captures**.
-
-## 7. Optional trained presentation-attack (PAD) and deepfake detectors
-
-Your existing all-real-face photos **cannot** train these binary classifiers alone. Collect separately licensed labeled datasets, with subject/video-disjoint train/val/test split and **face crops** (detector training consumes these crops directly):
-
-```text
-datasets/pad/train/real/*.jpg
-                  attack/*.jpg
-            val/real/*.jpg
-                attack/*.jpg
-            test/real/*.jpg
-                 attack/*.jpg
-
-datasets/deepfake/train/real/*.jpg
-                       fake/*.jpg
-                 val/real/*.jpg
-                     fake/*.jpg
-                 test/real/*.jpg
-                      fake/*.jpg
-```
-
-Run local PyTorch GPU training and unseen testing:
-
-```bash
-python FYP_End_to_End.py train-detector --kind pad \
-  --data datasets/pad --checkpoint checkpoints/pad.pt --epochs 10 --batch-size 32
-python FYP_End_to_End.py test-detector --checkpoint checkpoints/pad.pt \
-  --data datasets/pad/test --out outputs/pad_test.json
-
-python FYP_End_to_End.py train-detector --kind deepfake \
-  --data datasets/deepfake --checkpoint checkpoints/deepfake.pt --epochs 10 --batch-size 32
-python FYP_End_to_End.py test-detector --checkpoint checkpoints/deepfake.pt \
-  --data datasets/deepfake/test --out outputs/deepfake_test.json
-```
-
-These are baseline MobileNetV3 binary image classifiers, not guaranteed production-grade detectors. Do not mark them complete in a report unless actual datasets and held-out metrics exist.
-
-## 8. Motion cue / layered research testing
-
-For an authorized short local video capture (requires local GUI/webcam):
-
-```bash
-python FYP_End_to_End.py capture --out datasets/challenge.mp4 --seconds 5
-python FYP_End_to_End.py motion --video datasets/challenge.mp4 --gpu
-```
-
-Video motion detection alone is **NOT robust liveness**. Layered result requires deployed PAD/deepfake checkpoints and a motion video, otherwise `INCONCLUSIVE`:
-
-```bash
-python FYP_End_to_End.py layered-verify --db outputs/face_baseline_01/enrollment.npz \
-  --person person_001 --image datasets/single_test.jpg \
-  --threshold YOUR_CALIBRATED_THRESHOLD \
-  --pad-checkpoint checkpoints/pad.pt --deepfake-checkpoint checkpoints/deepfake.pt \
-  --motion-video datasets/challenge.mp4 --gpu
-```
-
-## 9. Local/team FastAPI dashboard (research only)
-
-The guarded entry point binds to loopback by default and initializes the face model only on the first inference request. Configure settings from `setup/.env.example` in your shell; the app deliberately does not load environment files. Launch the dashboard with `python main.py dashboard` (or `python dashboard_app.py`). It offers webcam registration, live authentication, user deletion/listing, and authentication/attack logs. User metadata and face embeddings are stored in SQLite at `FYP_REGISTRY_DB` (default `outputs/biometric.sqlite3`); uploaded frames are not retained, although Starlette may temporarily spool request bodies to operating-system temporary storage. The SQLite file is **not encrypted at rest**: restrict filesystem permissions, retain participant consent, and do not place it in a shared or source-controlled directory.
-
-The browser dashboard uses `/api/register` to collect multiple frames, and `/api/authenticate` to collect a short sequence. Face identity lookup is performed only after the PAD, deepfake, and movement-proxy checks pass. Set trained local weights with `FYP_PAD_CHECKPOINT` and `FYP_DEEPFAKE_CHECKPOINT`; optionally set `FYP_DETECTOR_THRESHOLD` (default `0.5`). **With either model missing, authentication is `INCONCLUSIVE` and no identity is returned.** The current movement cue is only a head-movement proxy: it can be passed by prerecorded video and is not a randomized challenge or proof of liveness. Configure both model weights and conduct controlled participant testing before describing the flow as a functioning anti-spoofing system.
-
-Single-frame legacy dashboard routes (`/api/verify`, `/api/identify`, `/api/layered`) return HTTP 409 and do not reveal identity; use `/api/authenticate`. The command-line NPZ enrollment database and research/evaluation commands remain available independently. Example on Linux:
-
-```bash
-export FYP_DB="$PWD/outputs/face_baseline_01/enrollment.npz"
-export FYP_THRESHOLD="YOUR_CALIBRATED_THRESHOLD"
-export FYP_USE_GPU="1"
 python main.py dashboard
 ```
 
-Open `http://127.0.0.1:8000/`. For a remote university server, prefer an SSH tunnel and keep the service on loopback:
+The FastAPI dashboard binds to loopback by default. It stores participant metadata, embeddings, and event records in the local SQLite database. The database is not encrypted at rest; protect its filesystem permissions and use only with consented participants. Do not expose the service to an untrusted network.
+
+### Run tests
 
 ```bash
-ssh -L 8000:127.0.0.1:8000 USER@UNIVERSITY_SERVER
+python -m pytest -q
 ```
 
-For a permitted private team network, configure a high-entropy key and TLS before binding beyond loopback. `FYP_API_KEY` must contain at least 32 bytes; generate a value with `python -c "import secrets; print(secrets.token_urlsafe(32))"`. Set `FYP_TLS_CERTFILE` and `FYP_TLS_KEYFILE` to the certificate and private key paths, then run `python dashboard_app.py --host 0.0.0.0 --port 8000`. The app rejects non-loopback binds without both controls, protects every route with a bearer key, disables interactive API docs, and limits request bodies with `FYP_MAX_UPLOAD_BYTES` (10 MiB by default). Keep the key and private key out of source control and use certificates trusted by team clients.
+## Evaluation approach
 
-This hardening and the local SQLite screens/logs are an operational baseline for a controlled research demo, not production biometric authentication. They do not provide certified liveness, tamper-resistant audit retention, regulatory compliance, or protection against a compromised host. The dashboard must not be used to approve real-world identity or access decisions.
+For verification, interpret the confusion matrix using the project’s documented positive/negative comparison convention. Report the counts alongside the derived metrics:
 
-## 10. What to submit / report (do not claim unmeasured results)
+- **TP / FN / FP / TN** and the confusion matrix;
+- accuracy, precision, recall/sensitivity, specificity, F1, and balanced accuracy;
+- false acceptance rate (FAR) and false rejection rate (FRR); and
+- the threshold, dataset provenance, partition protocol, sample counts, and execution environment.
 
-Save commands, environment (`setup/gpu_check.py`), dataset counts and session provenance, split files, threshold calibration, FAR/FRR, evidence of attack tests, errors/exclusions and screenshots.
+Select thresholds on validation data only. Report undefined metrics as undefined when their denominator is zero. Recognition metrics do not measure PAD, deepfake detection, demographic fairness, or operational security. PAD/deepfake evaluation requires separately labelled data and should include attack-class confusion counts and suitable APCER/BPCER/ACER-style measures where the protocol supports them.
 
-**Important limits:** This workspace contains a 1,687-image training set, but no trained model checkpoints, PAD/deepfake datasets, or collected attack captures. Model downloads require network access and license compliance; InsightFace pretrained model distribution has its own license/usage restrictions. Automated unit tests verify logic only, **not** actual model inference, NVIDIA execution, or security accuracy. Each new university GPU environment must be tested independently.
+No fixed model-performance score is advertised here. Results must come from the actual experiment outputs being presented. See [Evaluation protocol](docs/EVALUATION_REPORT.md) and [Dataset policy](docs/DATASET_REPORT.md).
 
-### Using the OPTIONAL trained ArcFace model for new images
+## Hardware and model setup
 
-After `train_arcface.py evaluate` creates `outputs/arcface_eval_01/arcface_templates.npz` and `calibration.json`, use the threshold from **that ArcFace calibration**, not the buffalo_l threshold:
+CPU execution is the baseline. CUDA and Intel/DirectML depend on separately installed, compatible ONNX Runtime builds; optional PyTorch training has its own hardware requirements. Do not install mutually exclusive CPU and GPU ONNX Runtime packages together. Confirm the provider list with `main.py doctor`, then verify it with a real inference run. See the [ONNX Runtime execution-provider documentation](https://onnxruntime.ai/docs/execution-providers/) and local setup scripts.
 
-```bash
-python train_arcface.py predict --checkpoint checkpoints/arcface_resnet18_01.pt \
-  --db outputs/arcface_eval_01/arcface_templates.npz \
-  --image datasets/single_test.jpg --raw-image --gpu \
-  --threshold YOUR_ARCFACE_THRESHOLD
+Optional ResNet18/ArcFace fine-tuning is a separate experiment, not the default recognition model. PAD and deepfake workflows require authorized, correctly labelled train/validation/test crops and locally supplied checkpoints. See [Model training](docs/MODEL_TRAINING.md).
+
+## Responsible use and limitations
+
+- Obtain consent and confirm dataset/model licenses before processing or publishing biometric data.
+- Keep raw images, embeddings, SQLite databases, checkpoints, and generated reports private and access-controlled.
+- The head-movement signal is a weak proxy; prerecorded movement may pass it.
+- No trained PAD or deepfake checkpoint is distributed, and no attack-resistance result is claimed.
+- Dataset image-level splits can overestimate generalization when captures are related.
+- CUDA, demographic performance, robustness, latency, and cross-dataset performance must be measured on the target environment; they are not inferred from code availability.
+- This research prototype is not a substitute for a production biometric security assessment.
+
+## Documentation
+
+| Document | Purpose |
+|---|---|
+| [Technical project review](docs/PROJECT_AUDIT.md) | Current strengths, material risks, and prioritized next steps |
+| [System architecture](docs/ARCHITECTURE.md) | Components, data flow, and security boundaries |
+| [Dataset policy and inventory](docs/DATASET_REPORT.md) | What is and is not distributed, dataset protocol, and handling |
+| [Evaluation protocol](docs/EVALUATION_REPORT.md) | Metrics, partitioning, and evidence requirements |
+| [Model training](docs/MODEL_TRAINING.md) | Recognition, ArcFace, PAD, and deepfake experiment guidance |
+| [Known limitations](docs/KNOWN_LIMITATIONS.md) | Current implementation and evidence boundaries |
+| [Demonstration guide](docs/DEMO_GUIDE.md) | Reproducible UI and local dashboard walkthrough |
+| [Database schema](docs/DATABASE_SCHEMA.md) | Stored fields and biometric-data handling |
+| [Technical references](docs/REFERENCES.md) | Primary method and runtime documentation |
+
+## Repository layout
+
+```text
+fyp_biometric/    Core recognition, evaluation, API, and research modules
+streamlit_app.py  Interactive research workbench
+main.py           Primary CLI and dashboard entry point
+tests/            Automated test suite
+setup/            Environment scripts and consolidated dependency manifest
+docs/             Architecture, protocols, limitations, and project review
 ```
 
-Add `--person person_001` for 1:1 verification. Without `--person`, 1:N identification runs. `--raw-image` detects and aligns the uploaded photo using InsightFace, then uses your trained ResNet18 for embeddings. Omitting it assumes the input is **already an aligned face crop**, not a full photograph. Training from scratch without ImageNet initialization is possible with `train --no-imagenet`, but tends to need more training data.
+Create local data and output directories only when needed. `datasets/`, `outputs/`, and `checkpoints/` are ignored by Git; their contents are machine-specific and are not part of a clone.
+
+## Technical references
+
+This repository uses established methods and runtimes; these references do not validate this project’s own performance claims:
+
+- Deng et al., [ArcFace: Additive Angular Margin Loss for Deep Face Recognition](https://openaccess.thecvf.com/content_CVPR_2019/html/Deng_ArcFace_Additive_Angular_Margin_Loss_for_Deep_Face_Recognition_CVPR_2019_paper.html), CVPR 2019.
+- [InsightFace project](https://github.com/deepinsight/insightface): face-analysis toolkit used by the recognition pipeline. Verify model and dataset terms separately before use or redistribution.
+- [ONNX Runtime execution providers](https://onnxruntime.ai/docs/execution-providers/): hardware-provider behavior and deployment requirements.

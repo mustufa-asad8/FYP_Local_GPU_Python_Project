@@ -14,7 +14,7 @@ def test_all_streamlit_pages_render_without_errors():
     assert not app.exception
 
     for page, title in (
-        ("Home", "Facial Biometrics"),
+        ("Home", "AI-Driven Facial Biometric Security Framework"),
         ("Enroll", "Enroll a person"),
         ("Verify", "Verify an identity"),
         ("Identify", "Identify a face"),
@@ -30,11 +30,32 @@ def test_all_streamlit_pages_render_without_errors():
 def test_home_enrollment_action_opens_enrollment_page():
     app = AppTest.from_file(APP_PATH).run(timeout=20)
 
-    next(button for button in app.button if button.label == "Open").click()
+    next(button for button in app.button if button.label == "Open enrollment").click()
     app.run(timeout=20)
 
     assert not app.exception
     assert [item.value for item in app.title] == ["Enroll a person"]
+
+
+def test_home_introduces_research_scope_and_task_actions():
+    app = AppTest.from_file(APP_PATH).run(timeout=20)
+
+    assert not app.exception
+    markdown = "\n".join(item.value for item in app.markdown)
+    assert "FINAL-YEAR RESEARCH PROJECT" in markdown
+    assert "for Authentication, Deepfake Detection, and Anti-Spoofing" in markdown
+    assert "Project objectives and current implementation status" in {
+        item.label for item in app.get("expander")
+    }
+    assert "CASIA-FASD" in markdown
+    assert "different from CASIA-WebFace" in markdown
+    assert {button.label for button in app.button} >= {
+        "Open enrollment",
+        "Open verification",
+        "Open identification",
+        "Open dataset lab",
+        "Open reports",
+    }
 
 
 def test_subpage_home_button_returns_to_home():
@@ -49,7 +70,9 @@ def test_subpage_home_button_returns_to_home():
     app.run(timeout=20)
 
     assert not app.exception
-    assert [item.value for item in app.title] == ["Facial Biometrics"]
+    assert [item.value for item in app.title] == [
+        "AI-Driven Facial Biometric Security Framework"
+    ]
 
 
 def test_empty_verification_and_identification_states_link_to_enrollment():
@@ -153,11 +176,17 @@ def test_theme_button_toggles_and_persists_across_page_navigation():
     app = AppTest.from_file(APP_PATH).run(timeout=20)
 
     assert app.session_state["theme"] == "dark"
+    dark_styles = "\n".join(item.value for item in app.markdown)
+    assert "accent-color: #b1a5ff" in dark_styles
+    assert "background: #171b29" in dark_styles
     assert next(button for button in app.sidebar.button if "light mode" in button.label)
     next(button for button in app.sidebar.button if "light mode" in button.label).click()
     app.run(timeout=20)
     assert app.session_state["theme"] == "light"
     assert app.query_params["theme"] == "light"
+    light_styles = "\n".join(item.value for item in app.markdown)
+    assert "accent-color: #7058e8" in light_styles
+    assert "background: #ffffff" in light_styles
     assert next(button for button in app.sidebar.button if "dark mode" in button.label)
 
     app.sidebar.radio[0].set_value("Enroll")

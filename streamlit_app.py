@@ -238,17 +238,50 @@ def show_home(device: str) -> None:
     run_count = sum(1 for path in RUNS_ROOT.iterdir() if path.is_dir()) if RUNS_ROOT.is_dir() else 0
     showcase = get_showcase_run()
 
-    st.title("Facial Biometrics")
+    st.title("AI-Driven Facial Biometric Security Framework")
     st.markdown(
         """
         <div class="hero">
-            <div class="hero-kicker">LOCAL RESEARCH WORKSPACE</div>
-            <div class="hero-title">Recognition · Verification · Evaluation</div>
-            <div class="hero-copy">Your face-biometric experiments, running locally.</div>
+            <div class="hero-kicker">FINAL-YEAR RESEARCH PROJECT · LOCAL WORKSPACE</div>
+            <div class="hero-title">for Authentication, Deepfake Detection, and Anti-Spoofing</div>
+            <div class="hero-copy">
+                A layered research framework for assessing facial-authentication security
+                through identity verification, presentation-attack detection, behavioral
+                liveness, deepfake analysis, and transparent reporting.
+            </div>
         </div>
         """,
         unsafe_allow_html=True,
     )
+    with st.expander("Project objectives and current implementation status"):
+        st.markdown(
+            """
+            The project follows the seven objectives in the mid-year report. These statuses
+            describe the local code and available evidence; they are not claims of measured
+            security effectiveness.
+
+            - **Vulnerability study:** the report documents a review of 25 studies. The
+              application does not scan or test third-party authentication systems.
+            - **Presentation-attack detection:** training and evaluation code exists, but
+              no labeled PAD dataset or trained checkpoint is supplied.
+            - **Behavioral liveness:** a temporal head-turn challenge is integrated in the
+              dashboard and blink analysis has a utility; neither is validated against
+              replay attacks, and the dashboard does not use blink evidence.
+            - **Deepfake detection:** classifier training and evaluation code exists, but
+              no labeled deepfake dataset or trained checkpoint is supplied.
+            - **Robustness evaluation:** recognition and detector evaluation workflows
+              exist; controlled, held-out attack-scenario results are not established.
+            - **Security reports and risk scores:** evidence-based reports and a
+              factor-based score are implemented; the score is a preliminary heuristic,
+              not a calibrated probability.
+            - **Layer integration:** the local dashboard combines identity checks with
+              configured PAD, deepfake, and motion checks, and fails closed when evidence
+              is missing. This prototype has not established end-to-end attack resistance.
+
+            The report names CASIA-FASD as a candidate presentation-attack dataset. It is
+            different from CASIA-WebFace, which is an identity-recognition dataset.
+            """
+        )
     if showcase:
         st.subheader("Showcase run snapshot · simulated")
         demo_metrics = st.columns(4)
@@ -267,44 +300,77 @@ def show_home(device: str) -> None:
             "remains unchanged."
         )
         st.subheader("Actual local workspace")
+    else:
+        st.caption(
+            "The local workbench supports the framework’s recognition and evaluation "
+            "workflows. PAD, deepfake, and liveness performance must be established "
+            "separately with authorized data and held-out experiments."
+        )
     metrics = st.columns(4)
     metrics[0].metric("Enrolled identities", identity_count)
     metrics[1].metric("Face templates", template_count)
     metrics[2].metric("Datasets available", available_datasets)
-    metrics[3].metric("Saved experiments", run_count)
+    metrics[3].metric("Saved experiment runs", run_count)
+    if not identity_count and not showcase:
+        st.info(
+            "No local identities are enrolled yet. Add consented images to begin a "
+            "real workflow, or run the labelled showcase for a simulated walkthrough."
+        )
     st.divider()
 
     st.subheader("Choose a task")
-    cards = st.columns(3)
-    for column, title, description, page in (
-        (cards[0], "Enroll a person", "Add face-image templates to your local recognition database.", "Enroll"),
-        (cards[1], "Verify a claim", "Compare an uploaded face with one selected identity.", "Verify"),
-        (cards[2], "Identify a face", "Search enrolled templates and reject below-threshold matches.", "Identify"),
-        (cards[0], "Dataset experiment", "Run the existing validation-calibration-test pipeline.", "Dataset lab"),
-        (cards[1], "Review reports", "Open saved experiment summaries and downloadable results.", "Reports"),
-    ):
+    tasks = (
+        ("Enroll a person", "Add consented face images to the local template store.", "Enroll", "Open enrollment"),
+        ("Verify a claim", "Compare a probe image with one claimed identity and its threshold.", "Verify", "Open verification"),
+        ("Identify a face", "Search enrolled templates and reject below-threshold matches.", "Identify", "Open identification"),
+        ("Dataset experiment", "Inspect a dataset and run a calibrated, held-out recognition experiment.", "Dataset lab", "Open dataset lab"),
+        ("Review reports", "Inspect saved experiment summaries, metrics, and confusion counts.", "Reports", "Open reports"),
+    )
+
+    def render_task_card(column, task: tuple[str, str, str, str]) -> None:
+        title, description, page, action_label = task
         with column:
-            with st.container(border=True):
+            with st.container(
+                border=True,
+                key=f"home-task-card-{page.lower().replace(' ', '-')}",
+            ):
                 st.markdown(f"#### {title}")
                 st.write(description)
                 st.button(
-                    "Open",
+                    action_label,
                     key=f"home_{page}",
                     use_container_width=True,
                     on_click=navigate_to,
                     args=(page,),
                 )
 
+    first_row = st.columns(3, gap="medium")
+    for column, task in zip(first_row, tasks[:3]):
+        render_task_card(column, task)
+    second_row = st.columns([1, 2, 2, 1], gap="medium")
+    for column, task in zip(second_row[1:3], tasks[3:]):
+        render_task_card(column, task)
+
     st.divider()
-    left, right = st.columns(2)
-    left.markdown("**Runtime**")
-    left.write(f"Selected inference device: {device}")
-    left.write(f"Template store: `{ENROLLMENT_DB_PATH.relative_to(PROJECT_ROOT)}`")
-    right.markdown("**Research safeguards**")
-    right.warning(
-        "Recognition is not liveness detection. A photo, replay, or deepfake may match. "
-        "Only use consented data; image-level splits are not subject/session-disjoint."
-    )
+    left, right = st.columns(2, gap="medium")
+    with left:
+        with st.container(border=True):
+            st.markdown("#### Research scope")
+            st.write(
+                "The workbench evaluates face matching. It does not establish "
+                "presentation-attack resistance or secure liveness."
+            )
+    with right:
+        with st.container(border=True):
+            st.markdown("#### Evidence and runtime")
+            st.write(f"Inference device: {device}")
+            st.write(
+                "Use consented data and validation-selected thresholds. "
+                "Image-level splits do not establish subject/session independence."
+            )
+            st.caption(
+                f"Local template store: {ENROLLMENT_DB_PATH.relative_to(PROJECT_ROOT)}"
+            )
 
 
 def show_enroll(device: str) -> None:
@@ -602,7 +668,7 @@ def show_dataset_lab(device: str) -> None:
     is_casia = dataset_root.resolve() == project_path("datasets/casia_webface").resolve()
     if is_casia:
         st.warning(
-            "CASIA-WebFace has 490,623 images. A full recognition evaluation may take "
+            "CASIA-WebFace is a large dataset. A full recognition evaluation may take "
             "a long time and consume substantial compute."
         )
         confirm_casia = st.checkbox("Confirm that I want to run the full CASIA-WebFace dataset.")
@@ -761,7 +827,14 @@ def show_reports() -> None:
 
 def main() -> None:
     """Run the Streamlit app."""
-    st.set_page_config(page_title="Facial Biometrics", page_icon=":material/face:", layout="wide")
+    st.set_page_config(
+        page_title=(
+            "AI-Driven Facial Biometric Security Framework for Authentication, "
+            "Deepfake Detection, and Anti-Spoofing"
+        ),
+        page_icon=":material/face:",
+        layout="wide",
+    )
     if "theme" not in st.session_state:
         requested_theme = st.query_params.get("theme", "dark")
         st.session_state["theme"] = requested_theme if requested_theme in {"light", "dark"} else "dark"
@@ -782,6 +855,9 @@ def main() -> None:
     sidebar_status_background = "#d9f5e8" if is_light else "#123a32"
     sidebar_status_text = "#123c32" if is_light else "#e5fff5"
     alert_background = "#e8f0ff" if is_light else "#1c2940"
+    card_background = "#ffffff" if is_light else "#171b29"
+    card_border = "rgba(112, 88, 232, .24)" if is_light else "rgba(147, 164, 255, .28)"
+    radio_accent = "#7058e8" if is_light else "#b1a5ff"
     control_surface = "#ffffff" if is_light else "#202a49"
     control_hover_surface = "#f4f6ff" if is_light else "#29365d"
     control_text = "#202842" if is_light else "#f3f5ff"
@@ -969,6 +1045,9 @@ def main() -> None:
             color: __TEXT_COLOR__;
             font-weight: 700;
         }
+        [data-testid="stMain"] [data-testid="stHeaderActionElements"] {
+            display: none !important;
+        }
         .hero, .hero * {
             color: #fff !important;
             opacity: 1 !important;
@@ -991,19 +1070,19 @@ def main() -> None:
             color: __TEXT_COLOR__ !important;
         }
         .hero {
-            padding: 1.8rem 2rem; margin-bottom: 1.6rem; border-radius: 1.25rem;
+            padding: 1.8rem 2rem; margin-bottom: 1.25rem; border-radius: 1.25rem;
             color: #fff;
             background: linear-gradient(115deg, #126b91 0%, #4c4aaf 55%, #853ca4 100%);
             border: 1px solid rgba(208, 221, 255, .28);
             box-shadow: 0 16px 38px rgba(31, 48, 111, .24);
         }
         .hero-kicker {
-            color: #d7edff; font-size: .76rem; font-weight: 750;
+            color: #d7edff; font-size: .74rem; font-weight: 750;
             letter-spacing: .16em; margin-bottom: .45rem;
         }
         .hero-title {
-            color: #fff; font-size: clamp(2rem, 4vw, 3rem);
-            font-weight: 850; letter-spacing: -.04em; line-height: 1.1;
+            color: #fff; font-size: clamp(1.75rem, 3.2vw, 2.5rem);
+            font-weight: 800; letter-spacing: -.035em; line-height: 1.14;
         }
         .hero-copy {color: #e4e6ff; margin-top: .55rem; font-size: 1.02rem;}
         h1 {
@@ -1015,6 +1094,22 @@ def main() -> None:
             border: 1px solid rgba(135, 157, 255, .30);
             padding: 1rem 1.1rem; border-radius: 1rem;
             box-shadow: 0 8px 26px rgba(34, 48, 96, .08);
+        }
+        [data-testid="stMain"] [class*="st-key-home-task-card-"] {
+            background: __CARD_BACKGROUND__ !important;
+            border: 1px solid __CARD_BORDER__ !important;
+            border-radius: 1rem !important;
+            padding: 1rem;
+            min-height: 13.5rem;
+            display: flex;
+            flex-direction: column;
+        }
+        [data-testid="stMain"] [class*="st-key-home-task-card-"] [data-testid="stElementContainer"]:has([data-testid="stButton"]) {
+            margin-top: auto !important;
+        }
+        [data-testid="stSidebar"] input[type="radio"],
+        [data-testid="stMain"] input[type="radio"] {
+            accent-color: __RADIO_ACCENT__ !important;
         }
         [data-testid="stTextInput"] input,
         [data-testid="stNumberInput"] input,
@@ -1148,6 +1243,26 @@ def main() -> None:
         }
         __LIGHT_CONTROL_STYLES__
         [data-testid="stExpander"] {border-radius: .9rem;}
+        @media (max-width: 1100px) {
+            [data-testid="stMain"] [data-testid="stHorizontalBlock"]:has([class*="st-key-home-task-card-"]) {
+                display: grid !important;
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+                gap: 1rem !important;
+            }
+            [data-testid="stMain"] [data-testid="stHorizontalBlock"]:has([class*="st-key-home-task-card-"]) > [data-testid="stColumn"] {
+                width: auto !important;
+                min-width: 0 !important;
+                flex: none !important;
+            }
+            [data-testid="stMain"] [data-testid="stHorizontalBlock"]:has([class*="st-key-home-task-card-"]) > [data-testid="stColumn"]:not(:has([class*="st-key-home-task-card-"])) {
+                display: none !important;
+            }
+        }
+        @media (max-width: 640px) {
+            [data-testid="stMain"] [data-testid="stHorizontalBlock"]:has([class*="st-key-home-task-card-"]) {
+                grid-template-columns: minmax(0, 1fr) !important;
+            }
+        }
         @media (prefers-reduced-motion: reduce) {
             div[data-testid="stButton"] > button {transition: none;}
         }
@@ -1163,6 +1278,9 @@ def main() -> None:
         "__SIDEBAR_CAPTION__": sidebar_caption,
         "__SIDEBAR_STATUS_BACKGROUND__": sidebar_status_background,
         "__SIDEBAR_STATUS_TEXT__": sidebar_status_text,
+        "__CARD_BACKGROUND__": card_background,
+        "__CARD_BORDER__": card_border,
+        "__RADIO_ACCENT__": radio_accent,
         "__CONTROL_SURFACE__": control_surface,
         "__CONTROL_HOVER_SURFACE__": control_hover_surface,
         "__CONTROL_TEXT__": control_text,

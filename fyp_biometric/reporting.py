@@ -14,7 +14,10 @@ def generate_system_report(out_dir: str | Path, evidence: dict | None = None) ->
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     report = {
-        'project': 'AI-Driven Facial Biometric Security Framework',
+        'project': (
+            'AI-Driven Facial Biometric Security Framework for Authentication, '
+            'Deepfake Detection, and Anti-Spoofing'
+        ),
         'generated_at': datetime.now(timezone.utc).isoformat(),
         'evidence': evidence or {},
         'measured_metrics': evidence or {},
@@ -47,7 +50,8 @@ def generate_system_report(out_dir: str | Path, evidence: dict | None = None) ->
         '<!doctype html><html><head><meta charset="utf-8"><title>FYP Security Report</title>'
         '<style>body{font-family:system-ui;margin:2rem}table{border-collapse:collapse;width:100%}'
         'td,th{border:1px solid #bbb;padding:.5rem;text-align:left}pre{white-space:pre-wrap}</style>'
-        '</head><body><h1>AI-Driven Facial Biometric Security Framework</h1>'
+        '</head><body><h1>AI-Driven Facial Biometric Security Framework for '
+        'Authentication, Deepfake Detection, and Anti-Spoofing</h1>'
         f'<p>Generated: {html.escape(report["generated_at"])}</p>'
         '<table><thead><tr><th>Section</th><th>Evidence</th></tr></thead>'
         f'<tbody>{rows}</tbody></table>'

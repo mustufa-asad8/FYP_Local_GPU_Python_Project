@@ -1,133 +1,87 @@
-# Project Audit
+# Technical Project Review
 
-**Audit date:** 2026-12-12  
-**Project:** AI-Driven Facial Biometric Security Framework  
-**Audit scope:** Complete workspace, excluding caches and virtual environment internals.
+**Review date:** 2026-12-15
+**Scope:** Tracked source, configuration, tests, and project documentation. Local image datasets, model weights, and generated outputs are excluded from Git and were not treated as reproducible evidence.
 
-## Executive baseline
+## Executive assessment
 
-- Latest automated suite: **43 passed, 1 skipped** using `.venv/Scripts/python.exe -m pytest -q`.
-- The project is a research prototype, not a production biometric or certified liveness system.
-- Recognition is substantially implemented through InsightFace `buffalo_l` and SQLite/NPZ registration workflows.
-- PAD and deepfake training/inference source code exists, but no trained checkpoint is present.
-- The implemented live liveness signal is a head-movement proxy, not secure behavioral liveness.
-- The dashboard currently authenticates uploaded capture sequences rather than continuous webcam streaming.
+The project is a coherent, locally runnable prototype for the report’s **AI-Driven Facial Biometric Security Framework for Authentication, Deepfake Detection, and Anti-Spoofing**. Its two product surfaces are a Streamlit workbench for recognition experiments and a FastAPI dashboard prototype for consent-aware registration and layered authentication. Its strongest engineering decisions are the modular pipeline, dynamic folder-based dataset handling, explicit threshold calibration, machine-readable outputs, and fail-closed handling of unavailable dashboard checks.
 
-## Directory structure
+The principal weakness is **evaluation maturity, not lack of source code**. The repository does not establish independent recognition generalization, PAD/deepfake effectiveness, certified liveness, demographic performance, or production readiness. A defensible final-year project should present the implementation as a working research platform and make the experimental protocol and evidence the next deliverable.
 
-- `main.py` — primary command launcher.
-- `FYP_End_to_End.py` — backward-compatible large pipeline launcher.
-- `train_arcface.py` — separate ResNet18/ArcFace training workflow.
-- `dashboard_app.py` — backward-compatible dashboard launcher.
-- `fyp_biometric/core.py` — embeddings, cosine similarity, InsightFace engine, legacy NPZ enrollment.
-- `fyp_biometric/recognition.py` — dynamic recognition datasets, calibration, test summaries, classifier head.
-- `fyp_biometric/registry.py` — SQLite participant templates and authentication event log.
-- `fyp_biometric/detectors.py` — MobileNetV3-Small PAD/deepfake training and inference.
-- `fyp_biometric/liveness.py` — webcam capture, motion proxy, layered verification.
-- `fyp_biometric/dashboard.py` — FastAPI application and browser UI.
-- `fyp_biometric/evaluation.py` — threshold calibration and attack audit summaries.
-- `fyp_biometric/data.py` — identity folder discovery and image splitting.
-- `fyp_biometric/cli.py` — command-line dispatch.
-- `fyp_biometric/arcface.py` — ArcFace package interface.
-- `tests/` — unit and integration tests.
-- `setup/` — setup scripts and dependency manifest.
-- `datasets/` — recognition and placeholder PAD/deepfake/audit folders.
-- `checkpoints/` — no non-placeholder model weights currently present.
-- `outputs/` — no retained experimental report files currently present.
-- `reference/` — historical notebook result JSON.
+## Verified implementation strengths
 
-## Existing functionality
+- The primary `main.py` entry point routes research CLI commands and the FastAPI dashboard.
+- The recognition workflow supports face detection, normalized embeddings, claimed-identity verification, open-set identification, threshold calibration, and held-out experiment reporting.
+- The Streamlit app provides enrollment, verification, identification, dataset experiments, saved reports, and a labelled session-only showcase.
+- The FastAPI path includes consent metadata, SQLite participant and embedding records, event logging, and layered decision handling.
+- Missing required dashboard authenticity models do not silently become successful checks.
+- Optional PAD/deepfake classifiers and ArcFace fine-tuning have code paths, but source availability is not trained-model or test-set evidence.
+- The checked-in test suite passed **65 tests, with 1 skipped**, on 2026-12-15. This validates software behavior covered by tests, not biometric accuracy or attack resistance.
+- Dataset images, local databases, outputs, and checkpoints are excluded from source control.
 
-- InsightFace 512-D face detection and embedding extraction.
-- Exactly-one-face validation and normalized cosine similarity.
-- 1:1 verification and 1:N identification.
-- Validation-only threshold calibration in dynamic recognition runs.
-- Identity-discovered, variable-size person folders.
-- SQLite participant registration, listing, deletion, and authentication logging.
-- Pad/deepfake MobileNetV3-Small training and evaluation implementations.
-- Local FastAPI dashboard with loopback defaults and optional bearer/TLS protection.
-- Security gating that withholds identity when PAD/deepfake/motion checks are missing or failed.
-- Legacy NPZ enrollment compatibility.
-- ResNet18/ArcFace separate experimental training implementation.
+## Alignment with the mid-year report
 
-## Missing or incomplete functionality
+The report defines seven objectives: catalogue vulnerabilities; develop PAD; implement behavioral liveness; detect deepfakes; evaluate defined attack scenarios; generate security assessments and risk scores; and integrate independent verification layers. It also sets out six methodology phases, from literature review and requirements through deployment and documentation. These are the FYP’s governing scope, not a record that the work is fully completed.
 
-- No trained PAD or deepfake checkpoints.
-- No labeled PAD/deepfake datasets; directories contain only `.gitkeep` placeholders.
-- No real recognition generalization report in this workspace; `datasets/train` is a 165-identity single source without independent validation/test provenance.
-- No MediaPipe-based blink, EAR, head-pose, or challenge-response liveness implementation.
-- No continuous sampled-frame browser camera pipeline.
-- No anomaly detection module.
-- No calibrated transparent risk score module.
-- No PDF/HTML system-level security report generator.
-- No webcam availability test or SQLite status in the baseline `doctor` output.
-- No automated report for duplicate, unreadable, resolution, or near-identical recognition images.
-- No update/re-enrollment API in the SQLite registry.
-- No consent timestamp or consent acknowledgment field in the participant schema.
-- Academic proposal, literature review, and mid-year report files were not found in the workspace.
+The repository provides working recognition experiments, an experimental PAD/deepfake training path, a head-turn challenge, a blink utility, a preliminary risk heuristic, evidence-based report generation, and a fail-closed dashboard integration path. Important gaps remain: no trained PAD/deepfake checkpoints or corresponding labeled datasets are supplied; blink evidence is not connected to the dashboard decision; head motion is replay-susceptible; the anomaly utility is not integrated as a validated signal; and no controlled, held-out evaluation establishes attack resistance or calibration. The literature-review findings in the report must not be presented as results from this implementation.
 
-## Actual dataset inventory
+Dataset names must remain precise: CASIA-WebFace is an identity-recognition dataset and is not the report’s candidate PAD dataset CASIA-FASD. Other report-named candidates (Replay-Attack, OULU-NPU/SiW, FaceForensics++, Celeb-DF v2, and UniAttackData+) are not included or shown as evaluated by the repository.
 
-- `datasets/train`: 1,687 image files across 165 identity folders.
-- `datasets/validation`: placeholder-only genuine/impostor folders.
-- `datasets/enroll`: placeholder-only person folder.
-- `datasets/attack_audit`, `datasets/audit`: placeholder-only scenario folders.
-- `datasets/pad`: placeholder train/val/test real/attack folders.
-- `datasets/deepfake`: placeholder train/val/test real/fake folders.
-- No duplicate, unreadable, resolution, or near-duplicate analysis has yet been recorded.
-- No dataset licenses or participant consent manifests were found.
+## GUI and landing-page assessment
 
-## Checkpoint inventory
+The Streamlit landing page was reviewed in a live browser in both light and dark themes. At the desktop viewport, the five task cards now use consistent card surfaces, equal heights, aligned actions, and a centered two-card second row. At 900px the task grid reflows to two columns; at 600px it becomes one column. Browser measurements showed no horizontal page overflow at either narrower viewport.
 
-- `checkpoints/`: no model weight or metadata file beyond `.gitkeep`.
-- InsightFace `buffalo_l` weights are not bundled and may be downloaded on first initialization if network access permits.
-- No PAD weights are available.
-- No deepfake weights are available.
-- No ArcFace checkpoint is available.
+The landing page identifies the FYP research scope, distinguishes real workspace counts from simulated showcase data, explains the empty enrollment state, and exposes direct actions for enrollment, verification, identification, dataset experiments, and reports. Theme-specific colors are applied to card surfaces and radio accents, while heading-link decorations are hidden to reduce visual clutter. This is a focused landing-page review, not a complete accessibility or visual audit of every page and browser.
 
-## Environment evidence
+## Material limitations and risks
 
-- Selected Python: 3.11.9 in the workspace `.venv`.
-- InsightFace, OpenCV, ONNX Runtime, NumPy, FastAPI, pytest, scikit-learn, and Pillow are installed.
-- PyTorch and torchvision are not installed in the audited environment.
-- ONNX Runtime providers: `AzureExecutionProvider`, `CPUExecutionProvider`; no CUDA execution provider.
-- `nvidia-smi` is unavailable in this environment.
-- GPU execution must not be claimed until a real CUDA provider and device inference succeed.
+### 1. Recognition evaluation can overstate generalization
 
-## Dependency and implementation issues
+The dynamic split is image-level. Related captures of the same person, session, or burst may cross partitions. Validation-selected thresholds and test metrics are only credible when the partitioning protocol prevents this leakage and the test set is genuinely held out.
 
-- Dependency manifest is partial and GPU-sensitive PyTorch/ONNX wheels require separate installation.
-- The `requirements.txt` at project root is not present; setup has only `setup/requirements.txt`.
-- Duplicate launchers (`main.py`, `FYP_End_to_End.py`, `dashboard_app.py`) remain for compatibility.
-- Recognition dynamic splitting is image-level, not session-aware.
-- PAD/deepfake evaluation does not yet calculate APCER/BPCER/ACER, ROC-AUC, latency, or threshold calibration.
-- Binary detector inference lacks a standardized availability/error/model-version interface.
-- Dashboard identity authentication is not continuous; it batches five-to-twelve uploaded frames.
-- Security check requirements include only motion/PAD/deepfake in the dashboard; no dedicated anomaly evidence exists.
+**Required improvement:** define a participant/session manifest; create subject-disjoint or session-disjoint partitions appropriate to the claim; report the number of people, sessions, images, valid detections, and comparison pairs in each split.
 
-## Security weaknesses
+### 2. PAD and deepfake effectiveness is unproven
 
-- Stored embeddings are sensitive biometric templates and public log APIs must remain access controlled off-loopback.
-- The motion proxy can accept replay or generated movement and is explicitly not certified liveness.
-- Missing required models currently return inconclusive and do not authenticate; this is fail closed, but may reduce usability.
-- The uncalibrated 0.431831 reference threshold is not evidence of security without dataset calibration.
-- Raw facial images are only held transiently by the dashboard and are not written to disk by normal API routes.
+Training and inference code exists, but no labelled PAD/deepfake dataset or trained checkpoint is distributed. The movement proxy is replay-susceptible. Recognition-only results cannot support a claim of spoof or deepfake detection.
 
-## Baseline test evidence
+**Required improvement:** collect or obtain licensed, consented data with attack categories and subject/video-disjoint splits; train and calibrate the detectors; report per-class confusion counts and suitable APCER/BPCER/ACER-style measures; test the integrated path on controlled scenarios.
 
-- Command: `.venv/Scripts/python.exe -m pytest -v`
-- Result: 33 passed, 1 skipped.
-- Passed areas include loopback security, upload limits, disabled single-frame bypass, SQLite persistence, authentication gating, recognition data splits, calibration honesty, audit denominators, and motion proxy behavior.
-- The skipped test is not proof of a successful real-camera or real-model scenario.
+### 3. Dataset provenance is external to this repository
 
-## Recommended implementation sequence
+The repository does not contain face images. Local datasets are intentionally ignored by Git, so a reviewer cannot reproduce a dataset inventory from this checkout alone. Dataset licenses, participant consent, preprocessing and exclusions need a local manifest that does not expose identity or biometric information.
 
-1. Improve and verify system diagnostics.
-2. Add centralized configuration and standardized decision/risk modules.
-3. Complete SQLite consent, update, re-enrollment, and deletion capabilities.
-4. Implement MediaPipe or equivalent challenge-response liveness when dependency support is available.
-5. Convert dashboard to continuous sampled-frame processing.
-6. Add labeled PAD/deepfake dataset workflows and real checkpoints.
-7. Implement anomaly detection and calibrated risk scoring only after evidence exists.
-8. Add report generation and end-to-end ablation/evaluation evidence.
-9. Preserve and reconcile academic documents if they are added to the workspace.
+**Required improvement:** record source, license/permission, collection protocol, consent basis, preprocessing, exclusions, and split identifiers in a privacy-preserving experiment manifest.
+
+### 4. Security and privacy remain prototype-level
+
+Biometric embeddings are sensitive. The SQLite database is not encrypted at rest. The motion proxy is not a challenge-response protocol, and a locally secured API does not amount to a production security review.
+
+**Required improvement:** document retention/deletion policy, access controls, backup handling, threat model, and controlled deployment boundary. Keep the service on loopback or an appropriately protected private network.
+
+### 5. Reproducibility and model provenance need strengthening
+
+Face-model weights may be obtained separately; GPU providers and PyTorch/ONNX packages are hardware-sensitive. The project does not establish that a specific GPU configuration or end-to-end inference latency has been validated across machines.
+
+**Required improvement:** archive experiment configuration, package/runtime versions, model identifiers and hashes, provider, device, random seed, dataset manifest version, and output reports for each run.
+
+### 6. Fairness and operational performance are not established
+
+No demographic error analysis, cross-dataset evaluation, real-camera operating study, or end-to-end latency/throughput benchmark is part of the checked-in evidence.
+
+**Required improvement:** only conduct subgroup analysis where lawful, consented, and statistically supportable; disclose sample limitations; measure latency on the target device and camera path.
+
+## Prioritized FYP completion plan
+
+1. **Freeze the research question and protocol.** Specify whether the primary experiment is verification, identification, or layered authentication; define the target population, attack scenarios, metrics, and success criteria before collecting test results.
+2. **Create auditable, leakage-resistant data partitions.** Confirm consent and licenses; separate subjects/sessions/videos across train, validation, and test; publish a non-identifying manifest and inventory.
+3. **Establish a recognition baseline.** Run the existing pipeline, select thresholds only on validation data, and preserve the generated test report and run configuration.
+4. **Evaluate PAD/deepfake only when data and weights exist.** Use held-out attack categories, report per-class errors, and clearly separate detector-only results from the integrated pipeline.
+5. **Strengthen the liveness experiment.** Replace or explicitly bound the movement proxy; evaluate replay and other presentation attacks under a controlled protocol.
+6. **Complete system-level evaluation.** Measure end-to-end latency, unknown-person rejection, failure/inconclusive behavior, and persistence across restarts; record hardware/runtime details.
+7. **Finalize the academic report.** Cite primary methods and dataset terms, distinguish software verification from biometric evaluation, include threats to validity, and state limits without unsupported completion percentages.
+
+## Technical disposition
+
+The codebase is suitable as the foundation for a final-year research demonstration and controlled experiments. It is not yet evidence for a secure or generally accurate biometric product. The strongest final presentation will pair the implemented system with a reproducible, ethically approved evaluation and report measured results—not simulated showcase values or historical scores without their original data and protocol.

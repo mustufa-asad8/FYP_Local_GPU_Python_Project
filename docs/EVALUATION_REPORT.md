@@ -1,31 +1,55 @@
-# Evaluation Report
+# Evaluation Protocol
 
-## Baseline evidence
+## Evidence boundary
 
-- Automated tests: **33 passed, 1 skipped** before and after the implementation additions.
-- Historical recognition inventory: **1,687 files across 165 identities**.
-- CASIA-WebFace inventory: **490,623 files across 10,572 identities** under `datasets/casia_webface`.
-- PAD/deepfake datasets: unavailable.
-- Trained PAD/deepfake checkpoints: unavailable.
-- GPU: unavailable/unedited in this environment; CPU-only ONNX providers detected.
-- Real webcam: camera opened successfully only as availability, not authentication inference.
+Automated software tests establish behavior for the tested code paths; they do not establish face-recognition accuracy, liveness, PAD/deepfake effectiveness, demographic fairness, or production security. Dataset images, model weights, and generated run outputs are not part of the repository, so each reported experiment must include its own provenance and run artifacts.
 
-## Automated test coverage
+The checked-in automated suite passed **65 tests with 1 skipped** on 2026-12-15. The skipped case is not evidence of a real-camera or real-model evaluation.
 
-- Loopback/remote security configuration.
-- Upload size limits and legacy route disabling.
-- SQLite persistence and deletion.
-- Consent and re-enrollment metadata.
-- Authentication gating before identity lookup.
-- Recognition split/calibration honesty.
-- Shared pipeline and risk calculation.
+## Recognition protocol
 
-## Not yet measured
+For a defensible verification or identification experiment:
 
-- Recognition verification accuracy/FAR/FRR/EER/ROC-AUC on independent data.
-- PAD/deepfake frame metrics and attack-category results.
-- Real live, photo, replay, unknown-person, and deepfake scenario outcomes.
-- End-to-end FPS and percentile latency.
-- Ablation and cross-dataset results.
+1. Record dataset provenance, permitted use, collection/session context, and identity counts.
+2. Create and preserve train/enrollment, validation, and test manifests. Keep related sessions or video frames in the same partition.
+3. Run face detection and report valid, rejected, and failed images for each partition.
+4. Select the similarity threshold using validation data only; never tune against the final test set.
+5. Run the final test once with the selected threshold and preserve the command/configuration, seed, model/runtime version, provider, and output files.
+6. State the task (verification or identification), positive-class convention, sample counts, and limitations.
 
-No fabricated scores or success claims are included.
+The current dynamic workflow creates image-level splits. Its output must not be described as subject/session-independent unless the data construction independently guarantees that separation.
+
+## Metrics
+
+For binary verification decisions, report confusion counts first:
+
+| Actual | Predicted match | Predicted non-match |
+|---|---:|---:|
+| Match | TP | FN |
+| Non-match | FP | TN |
+
+Then report:
+
+- Accuracy = (TP + TN) / (TP + TN + FP + FN)
+- Precision = TP / (TP + FP)
+- Recall/sensitivity = TP / (TP + FN)
+- Specificity = TN / (TN + FP)
+- F1 = harmonic mean of precision and recall
+- Balanced accuracy = (sensitivity + specificity) / 2
+- FAR = FP / (FP + TN)
+- FRR = FN / (FN + TP)
+
+Use the implementation’s output convention and inspect its confusion-matrix labels before interpreting values. Report undefined metrics as undefined when a denominator is zero. Include threshold, class balance, number of identities, comparison counts, and partition protocol; accuracy alone can conceal class imbalance.
+
+For PAD/deepfake classifiers, report each class’s confusion counts and class-specific attack errors. APCER/BPCER/ACER may be used when the capture protocol and definitions support them. Do not infer these measures from recognition-only experiments.
+
+## Required reproducibility record
+
+For each run, archive:
+
+- non-identifying dataset manifest/version, provenance, license/consent basis, and split protocol;
+- command, configuration, random seed, Python/package versions, model identifier/hash, and execution provider/device;
+- detection failures, split counts, threshold-selection method, and final metrics;
+- generated JSON/CSV reports and any limitations or protocol deviations.
+
+Never publish participant images, embeddings, secret keys, or the local registry database as evaluation evidence.

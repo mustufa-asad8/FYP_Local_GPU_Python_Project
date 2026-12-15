@@ -1,13 +1,23 @@
 # Known Limitations
 
-- No PAD or deepfake checkpoint is bundled.
-- No labeled PAD/deepfake dataset is bundled.
-- The system will not authenticate when a required model is unavailable.
-- The present liveness signal is only a head-movement proxy and may pass replayed video.
-- InsightFace model weights may require a first-run network download.
-- CPU is verified as available; CUDA is not configured or verified in the audited environment.
-- Recognition threshold 0.431831 is a historical/reference fallback, not a universally secure calibrated threshold.
-- Recognition dataset splits are image-level and may leak near-duplicate captures between partitions.
-- No claim of certified, universal, or production-grade anti-spoofing protection is made.
-- Webcam and live biometric processing require a local desktop or authorized local browser environment.
-- Academic proposal/report sources were not present, so report percentages and literature claims remain subject to document reconciliation.
+## Recognition
+
+- The dynamic dataset workflow uses image-level splitting; it does not guarantee identity-, session-, or video-disjoint partitions.
+- A default or historical threshold is not a security guarantee. Calibrate on authorized validation data and evaluate once on held-out test data.
+- Face-model weights are not bundled and may be downloaded separately during first use.
+- Recognition metrics do not measure liveness or presentation-attack resistance.
+
+## PAD, deepfake, and liveness
+
+- No trained PAD or deepfake checkpoint or labelled dataset is distributed.
+- The head-movement check is a weak, replay-susceptible proxy, not a randomized challenge or certified liveness method.
+- Missing required authenticity checks in the dashboard produce an inconclusive/rejected outcome; a successful source-code path is not a measured detector result.
+- The experimental risk heuristic and Isolation Forest utility are not calibrated authentication evidence.
+
+## Data, privacy, and operations
+
+- Local datasets, databases, outputs, and checkpoints are excluded from Git; data inventory and model availability vary by machine.
+- SQLite embeddings are sensitive biometric templates and are not encrypted at rest by the application.
+- Performance, demographic effects, cross-dataset robustness, real-camera latency, and GPU speedup are not established by the repository.
+- Academic literature review and final institutional report must be completed and cited separately; project documentation is not a substitute for those deliverables.
+- This is a research prototype and should not be deployed as a production identity or access-control system.
