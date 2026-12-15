@@ -1,0 +1,16 @@
+services:
+  facial-biometrics:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: fyp-facial-biometrics
+    ports:
+      - "8501:8501"
+    volumes:
+      - biometric-outputs:/app/outputs
+      - insightface-models:/app/.insightface
+    restart: unless-stopped
+
+volumes:
+  biometric-outputs:
+  insightface-models:

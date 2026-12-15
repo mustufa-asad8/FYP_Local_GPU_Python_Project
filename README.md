@@ -88,6 +88,27 @@ python -m streamlit run streamlit_app.py
 
 The first face-model initialization may download InsightFace weights. Dataset images, generated reports, local databases, and trained weights are intentionally excluded from Git; supply authorized data on the machine where experiments run.
 
+### Docker
+
+Build and run the full Streamlit workbench with Docker Compose:
+
+```powershell
+docker compose up --build -d
+docker compose ps
+```
+
+Open <http://localhost:8501>. The container stores experiment outputs and InsightFace model files in Docker volumes. Stop the app with:
+
+```powershell
+docker compose down
+```
+
+To view startup logs:
+
+```powershell
+docker compose logs --tail=100 -f
+```
+
 ### Streamlit showcase
 
 Use **Run / refresh showcase** in the sidebar for a presentation walkthrough, or open the app with `?showcase=1`. Showcase records are explicitly labelled simulated examples, exist only in the session, and do not run inference or create real enrollments/reports. Use **Dataset lab → Start experiment** for measured results.
