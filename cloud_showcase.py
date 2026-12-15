@@ -34,8 +34,9 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-st.title(PROJECT_TITLE)
-st.caption("Final-year research prototype · Public showcase")
+st.title("AI-Driven Facial Biometric Security")
+st.subheader("Authentication, Deepfake Detection, and Anti-Spoofing")
+st.caption(f"{PROJECT_TITLE} · Final-year research prototype · Public showcase")
 st.warning(
     "**Simulated evaluation demo.** All displayed identities, counts, and metrics are "
     "illustrative fixtures. This deployment does not accept or process facial images, "

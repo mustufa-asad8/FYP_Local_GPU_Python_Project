@@ -11,6 +11,8 @@ APP_PATH = Path(__file__).resolve().parents[1] / "cloud_showcase.py"
 def test_public_showcase_pages_render_without_errors():
     app = AppTest.from_file(APP_PATH).run(timeout=20)
     assert not app.exception
+    assert [item.value for item in app.title] == ["AI-Driven Facial Biometric Security"]
+    assert any("Authentication, Deepfake Detection, and Anti-Spoofing" in item.value for item in app.subheader)
     assert any("Simulated evaluation demo" in item.value for item in app.warning)
 
     for page in ("Enrollment", "Verification", "Dataset experiment", "Reports"):
