@@ -7,9 +7,18 @@ import json
 import os
 from pathlib import Path
 
-import cv2
+try:
+    import cv2
+except ImportError:
+    cv2 = None
+
 import numpy as np
-import onnxruntime as ort
+
+try:
+    import onnxruntime as ort
+except ImportError:
+    ort = None
+
 import streamlit as st
 
 from fyp_biometric.core import (
@@ -180,6 +189,8 @@ def get_enrollment_db() -> EnrollmentDB:
 
 def decode_upload(uploaded_file) -> np.ndarray:
     """Decode an uploaded image into OpenCV BGR pixels."""
+    if cv2 is None:
+        raise RuntimeError("OpenCV is unavailable in this deployment runtime.")
     image = cv2.imdecode(np.frombuffer(uploaded_file.getvalue(), dtype=np.uint8), cv2.IMREAD_COLOR)
     if image is None:
         raise ValueError(f"Could not read uploaded image: {uploaded_file.name}")
@@ -188,7 +199,7 @@ def decode_upload(uploaded_file) -> np.ndarray:
 
 def show_face_engine_controls() -> str:
     """Expose available runtime backends without hiding unavailable GPU options."""
-    providers = ort.get_available_providers()
+    providers = ort.get_available_providers() if ort is not None else []
     cuda_available = "CUDAExecutionProvider" in providers
     directml_available = "DmlExecutionProvider" in providers
     options = ["CPU"]
@@ -376,6 +387,10 @@ def show_home(device: str) -> None:
 def show_enroll(device: str) -> None:
     """Enroll one person from uploaded images and/or webcam captures."""
     st.title("Enroll a person")
+    if cv2 is None:
+        st.error("Image processing is unavailable in this cloud runtime. Use the local GPU workbench for real enrollment and verification.")
+        show_empty_state("The deployed cloud UI cannot process facial images in this runtime.", "Dataset lab", "Dataset lab")
+        return
     st.write("Add face photos from files, your camera, or both in the same enrollment.")
     st.info(
         "Images are processed locally. Only face templates are stored; source photos "
