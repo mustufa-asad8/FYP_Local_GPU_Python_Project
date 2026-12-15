@@ -92,6 +92,8 @@ The first face-model initialization may download InsightFace weights. Dataset im
 
 Use **Run / refresh showcase** in the sidebar for a presentation walkthrough, or open the app with `?showcase=1`. Showcase records are explicitly labelled simulated examples, exist only in the session, and do not run inference or create real enrollments/reports. Use **Dataset lab → Start experiment** for measured results.
 
+The public Streamlit deployment uses [`cloud_showcase.py`](cloud_showcase.py) as a safe, showcase-only entry point. It displays simulated workflow screens and does not accept facial images, run inference, or save biometric data. The full research workbench remains available for local use through `streamlit_app.py`.
+
 ## Core workflows
 
 ### Check the environment

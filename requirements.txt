@@ -1,1 +1,1 @@
--e .[base,dashboard,training,test]
+streamlit>=1.35,<2
